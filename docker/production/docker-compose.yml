@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  app:
+    build: ./docker/prod
+    container_name: edu_prod_app
+    env_file: ../../.env.production
+    ports:
+      - '8080:3000'
+    depends_on:
+      - db
+
+  db:
+    image: postgres:16-alpine
+    container_name: edu_prod_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: super_secret_prod
+      POSTGRES_DB: edu_prod
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+
+volumes:
+  pgdata_prod:

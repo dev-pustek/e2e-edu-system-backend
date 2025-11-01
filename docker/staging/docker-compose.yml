@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  app:
+    build: ./docker/staging
+    container_name: edu_staging_app
+    env_file: ../../.env.staging
+    ports:
+      - '4000:3000'
+    depends_on:
+      - db
+
+  db:
+    image: postgres:16-alpine
+    container_name: edu_staging_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: staging_pass
+      POSTGRES_DB: edu_staging
+    volumes:
+      - pgdata_staging:/var/lib/postgresql/data
+
+volumes:
+  pgdata_staging:
