@@ -20,7 +20,7 @@
     "forceConsistentCasingInFileNames": true,
     "noImplicitAny": false,
     "strictBindCallApply": false,
-    "noFallthroughCasesInSwitch": false,
-    "extends": "./tsconfig.paths.json"
-  }
+    "noFallthroughCasesInSwitch": false
+  },
+  "extends": "./tsconfig.paths.json"
 }
