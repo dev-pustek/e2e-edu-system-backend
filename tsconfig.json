@@ -20,7 +20,23 @@
     "forceConsistentCasingInFileNames": true,
     "noImplicitAny": false,
     "strictBindCallApply": false,
-    "noFallthroughCasesInSwitch": false
+    "noFallthroughCasesInSwitch": false,
+    "paths": {
+      "@app/academic": ["libs/academic/src"],
+      "@app/academic/*": ["libs/academic/src/*"],
+      "@app/admission": ["libs/admission/src"],
+      "@app/admission/*": ["libs/admission/src/*"],
+      "@app/common": ["libs/common/src"],
+      "@app/common/*": ["libs/common/src/*"],
+      "@app/finance": ["libs/finance/src"],
+      "@app/finance/*": ["libs/finance/src/*"],
+      "@app/identity": ["libs/identity/src"],
+      "@app/identity/*": ["libs/identity/src/*"],
+      "@app/reporting": ["libs/reporting/src"],
+      "@app/reporting/*": ["libs/reporting/src/*"],
+      "@app/student-management": ["libs/student-management/src"],
+      "@app/student-management/*": ["libs/student-management/src/*"]
+    }
   },
   "extends": "./tsconfig.paths.json"
 }

@@ -7,11 +7,11 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format": "prettier --write \"apps/**/*.ts\" \"libs/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
+    "start:prod": "node dist/apps/e2e-edu-sistem/main",
     "docker:dev": "docker-compose --file docker/dev/docker-compose.yml up -d",
     "docker:staging": "docker compose -f docker/staging/docker-compose.yml up --build -d",
     "docker:prod": "docker compose -f docker/prod/docker-compose.yml up --build -d",
@@ -21,16 +21,30 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:e2e": "jest --config ./apps/e2e-edu-sistem/test/jest-e2e.json",
     "prepare": "husky"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",
+    "@nestjs/jwt": "^11.0.1",
+    "@nestjs/mapped-types": "^2.1.0",
+    "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/schedule": "^6.0.1",
+    "@nestjs/typeorm": "^11.0.0",
+    "archiver": "^7.0.1",
+    "bcrypt": "^6.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.3",
+    "googleapis": "^167.0.0",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.1",
+    "pg": "^8.16.3",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "typeorm": "^0.3.28"
   },
   "devDependencies": {
     "@commitlint/cli": "^20.1.0",
@@ -70,7 +84,7 @@
       "json",
       "ts"
     ],
-    "rootDir": "src",
+    "rootDir": ".",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
@@ -78,13 +92,29 @@
     "collectCoverageFrom": [
       "**/*.(t|j)s"
     ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "coverageDirectory": "./coverage",
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/apps/",
+      "<rootDir>/libs/"
+    ],
+    "moduleNameMapper": {
+      "^@app/academic(|/.*)$": "<rootDir>/libs/academic/src/$1",
+      "^@app/admission(|/.*)$": "<rootDir>/libs/admission/src/$1",
+      "^@app/common(|/.*)$": "<rootDir>/libs/common/src/$1",
+      "^@app/finance(|/.*)$": "<rootDir>/libs/finance/src/$1",
+      "^@app/identity(|/.*)$": "<rootDir>/libs/identity/src/$1",
+      "^@app/reporting(|/.*)$": "<rootDir>/libs/reporting/src/$1",
+      "^@app/student-management(|/.*)$": "<rootDir>/libs/student-management/src/$1"
+    }
   },
   "lint-staged": {
     "*.{ts,js,json,md}": [
       "eslint --fix",
       "prettier --write"
     ]
+  },
+  "overrides": {
+    "inquirer": "8.2.7"
   }
 }
