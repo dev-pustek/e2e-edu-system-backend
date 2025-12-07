@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule, TenantModule } from '@app/common';
+import { AuthModule } from '@app/identity';
 import { AdmissionsModule } from '@app/admission';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -13,6 +14,7 @@ import { AppService } from './app.service';
     }),
     DatabaseModule,
     TenantModule,
+    AuthModule,
     AdmissionsModule,
   ],
   controllers: [AppController],

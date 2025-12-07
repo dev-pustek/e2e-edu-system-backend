@@ -1,5 +1,7 @@
 import { NestFactory } from '@nestjs/core';
-import { ConsoleLogger } from '@nestjs/common';
+import { ConsoleLogger, VersioningType } from '@nestjs/common';
+import { ResponseTransformInterceptor } from '@app/common/interceptors/response-transform.interceptor';
+import { HttpExceptionFilter } from '@app/common/filters/http-exception.filter';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -8,6 +10,13 @@ async function bootstrap() {
       logLevels: ['log', 'error', 'warn', 'debug', 'fatal', 'verbose'],
     }),
   });
+  app.setGlobalPrefix('api');
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: '1',
+  });
+  app.useGlobalInterceptors(new ResponseTransformInterceptor());
+  app.useGlobalFilters(new HttpExceptionFilter());
   await app.listen(process.env.PORT ?? 3000);
 }
 

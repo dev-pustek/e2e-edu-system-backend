@@ -1,48 +1,57 @@
 import { Injectable, Scope } from '@nestjs/common';
 import { AsyncLocalStorage } from 'async_hooks';
+import { Tenant } from '../database/entities/tenant.entity';
 
 interface TenantContext {
   tenantId?: string;
+  tenant?: Tenant;
 }
 
+/**
+ * DEFAULT-scoped service using AsyncLocalStorage for tenant context
+ * Works with the simplified login approach
+ */
 @Injectable({ scope: Scope.DEFAULT })
 export class TenantContextService {
-  private readonly asyncLocalStorage = new AsyncLocalStorage<TenantContext>();
+  private readonly als = new AsyncLocalStorage<TenantContext>();
 
   /**
    * Set the current tenant context
    */
-  setTenant(tenantId: string): void {
-    const store = this.asyncLocalStorage.getStore();
+  setTenant(tenant: Tenant): void {
+    const store = this.als.getStore();
     if (store) {
-      store.tenantId = tenantId;
+      store.tenantId = tenant.id;
+      store.tenant = tenant;
     } else {
-      this.asyncLocalStorage.enterWith({ tenantId });
+      // If no store exists, create one using enterWith
+      this.als.enterWith({ tenantId: tenant.id, tenant });
     }
   }
 
   /**
    * Get the current tenant ID from context
    */
-  getTenantId(): string | undefined {
-    const store = this.asyncLocalStorage.getStore();
-    return store?.tenantId;
+  getTenantId(): string {
+    const store = this.als.getStore();
+    if (!store || !store.tenantId) {
+      throw new Error('Tenant context not set');
+    }
+    return store.tenantId;
   }
 
   /**
-   * Clear the tenant context
+   * Get the current full Tenant object from context
    */
-  clearTenant(): void {
-    const store = this.asyncLocalStorage.getStore();
-    if (store) {
-      delete store.tenantId;
-    }
+  getTenant(): Tenant | undefined {
+    const store = this.als.getStore();
+    return store?.tenant;
   }
 
   /**
    * Run a function within a tenant context
    */
   run<T>(tenantId: string, callback: () => T): T {
-    return this.asyncLocalStorage.run({ tenantId }, callback);
+    return this.als.run({ tenantId }, callback);
   }
 }

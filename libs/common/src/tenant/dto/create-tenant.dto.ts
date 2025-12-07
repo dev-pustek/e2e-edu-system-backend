@@ -30,4 +30,10 @@ export class CreateTenantDto {
 
   @IsOptional()
   settings?: Record<string, any>;
+
+  @IsOptional()
+  dbConfig?: any; // In production, validate this structure!
+
+  @IsOptional()
+  isPrivateDb?: boolean;
 }

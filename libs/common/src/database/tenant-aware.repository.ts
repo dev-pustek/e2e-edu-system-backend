@@ -7,9 +7,11 @@ import {
   SaveOptions,
   RemoveOptions,
 } from 'typeorm';
+import type { EntityTarget } from 'typeorm';
 import { Injectable, Scope, Inject } from '@nestjs/common';
 import { TenantContextService } from '../tenant/tenant-context.service';
 import { BaseEntity } from './base.entity';
+import { TenantConnectionService } from './tenant-connection.service';
 
 /**
  * Base repository that automatically filters queries by tenant
@@ -20,9 +22,24 @@ export abstract class TenantAwareRepository<Entity extends BaseEntity> extends R
   constructor(
     @Inject(TenantContextService)
     protected readonly tenantContextService: TenantContextService,
+    @Inject(TenantConnectionService)
+    protected readonly tenantConnectionService: TenantConnectionService,
+    protected readonly entityTarget: EntityTarget<Entity>,
   ) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    super(null as any, null as any);
+    super(entityTarget, null as any);
+  }
+
+  /**
+   * Get the dynamic repository based on current tenant connection
+   */
+  protected async getDynamicRepository(): Promise<Repository<Entity>> {
+    const tenant = this.tenantContextService.getTenant();
+    if (!tenant) {
+      throw new Error('Tenant context not set');
+    }
+    const dataSource = await this.tenantConnectionService.getTenantConnection(tenant);
+    return dataSource.getRepository(this.entityTarget);
   }
 
   /**
@@ -68,24 +85,27 @@ export abstract class TenantAwareRepository<Entity extends BaseEntity> extends R
    * Override find to automatically filter by tenant
    */
   async find(options?: FindManyOptions<Entity>): Promise<Entity[]> {
+    const repo = await this.getDynamicRepository();
     const filteredOptions = this.addTenantFilter(options);
-    return super.find(filteredOptions);
+    return repo.find(filteredOptions);
   }
 
   /**
    * Override findOne to automatically filter by tenant
    */
   async findOne(options: FindOneOptions<Entity>): Promise<Entity | null> {
+    const repo = await this.getDynamicRepository();
     const filteredOptions = this.addTenantFilter(options as FindManyOptions<Entity>);
-    return super.findOne(filteredOptions as FindOneOptions<Entity>);
+    return repo.findOne(filteredOptions as FindOneOptions<Entity>);
   }
 
   /**
    * Override findOneBy to automatically filter by tenant
    */
   async findOneBy(where: FindOptionsWhere<Entity>): Promise<Entity | null> {
+    const repo = await this.getDynamicRepository();
     const tenantId = this.getTenantId();
-    return super.findOneBy({
+    return repo.findOneBy({
       ...where,
       tenantId,
     } as FindOptionsWhere<Entity>);
@@ -100,6 +120,7 @@ export abstract class TenantAwareRepository<Entity extends BaseEntity> extends R
     entityOrEntities: T | T[],
     options?: SaveOptions,
   ): Promise<T | T[]> {
+    const repo = await this.getDynamicRepository();
     const tenantId = this.getTenantId();
 
     if (Array.isArray(entityOrEntities)) {
@@ -108,7 +129,7 @@ export abstract class TenantAwareRepository<Entity extends BaseEntity> extends R
         tenantId: entity.tenantId || tenantId,
       }));
 
-      return super.save(entitiesWithTenant as DeepPartial<Entity>[], options) as Promise<T[]>;
+      return repo.save(entitiesWithTenant as DeepPartial<Entity>[], options) as Promise<T[]>;
     }
 
     const entityWithTenant = {
@@ -116,7 +137,44 @@ export abstract class TenantAwareRepository<Entity extends BaseEntity> extends R
       tenantId: entityOrEntities.tenantId || tenantId,
     };
 
-    return super.save(entityWithTenant as DeepPartial<Entity>, options) as Promise<T>;
+    return repo.save(entityWithTenant as DeepPartial<Entity>, options) as Promise<T>;
+  }
+
+  /**
+   * Override create to use a dummy instance or plain object since we can't easily get a dynamic repo synchronously.
+   * However, create() is synchronous.
+   * We can just return the object as is, or use the entity target to create a new instance if it's a class.
+   */
+  create(): Entity;
+  create(entityLike: DeepPartial<Entity>): Entity;
+  create(entityLikeArray: DeepPartial<Entity>[]): Entity[];
+  create(entityLikeOrArray?: DeepPartial<Entity> | DeepPartial<Entity>[]): Entity | Entity[] {
+    // Since we can't get the dynamic repository synchronously, we mimic the behavior.
+    // If it's just creating an object, we can do it manually.
+
+    if (Array.isArray(entityLikeOrArray)) {
+      return entityLikeOrArray.map(e => this.createSingle(e));
+    }
+    return this.createSingle(entityLikeOrArray);
+  }
+
+  private createSingle(entityLike?: DeepPartial<Entity>): Entity {
+    // This is a simplified version. TypeORM's create does more (listeners, etc).
+    // But for our usage in AuthService, it's mostly about instantiating the class.
+
+    // We can try to instantiate the class if we have the constructor
+    if (typeof this.entityTarget === 'function') {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
+      const entity = new (this.entityTarget as any)();
+      if (entityLike) {
+        Object.assign(entity, entityLike);
+      }
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      return entity;
+    }
+
+    // Fallback for schema-based entities (unlikely in this project)
+    return entityLike as Entity;
   }
 
   /**
@@ -128,6 +186,7 @@ export abstract class TenantAwareRepository<Entity extends BaseEntity> extends R
     entityOrEntities: Entity | Entity[],
     options?: RemoveOptions,
   ): Promise<Entity | Entity[]> {
+    const repo = await this.getDynamicRepository();
     const tenantId = this.getTenantId();
 
     // Verify entities belong to current tenant
@@ -142,8 +201,8 @@ export abstract class TenantAwareRepository<Entity extends BaseEntity> extends R
     }
 
     if (Array.isArray(entityOrEntities)) {
-      return super.remove(entityOrEntities, options);
+      return repo.remove(entityOrEntities, options);
     }
-    return super.remove(entityOrEntities, options);
+    return repo.remove(entityOrEntities, options);
   }
 }

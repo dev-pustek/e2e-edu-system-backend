@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   Index,
+  VirtualColumn,
 } from 'typeorm';
 import { TenantStatus } from '../../tenant/enums/tenant-status.enum';
 import { SubscriptionTier } from '../../tenant/enums/subscription-tier.enum';
@@ -27,7 +28,7 @@ export class Tenant {
   @Column({
     type: 'enum',
     enum: TenantStatus,
-    default: TenantStatus.TRIAL,
+    default: TenantStatus.ACTIVE,
   })
   status: TenantStatus;
 
@@ -35,8 +36,15 @@ export class Tenant {
     type: 'enum',
     enum: SubscriptionTier,
     default: SubscriptionTier.FREE,
+    name: 'subscription_tier',
   })
   subscriptionTier: SubscriptionTier;
+
+  @Column({ type: 'json', nullable: true, name: 'db_config', select: false })
+  dbConfig: any; // In production, define a strict interface and encrypt this!
+
+  @VirtualColumn({ query: alias => `${alias}.db_config IS NOT NULL` })
+  isHybrid: boolean;
 
   @Column({ type: 'int', default: 10, name: 'max_users' })
   maxUsers: number;
@@ -51,5 +59,5 @@ export class Tenant {
   updatedAt: Date;
 
   @Column({ name: 'deleted_at', type: 'timestamp', nullable: true })
-  deletedAt: Date;
+  deletedAt: Date | null;
 }
